@@ -1,165 +1,479 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TikTok Massa Scheduler</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; padding: 20px;
-      background: #f3f4f6; color: #111827;
-      font: 16px/1.5 Arial, sans-serif;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101014;
+      color: #fff;
     }
-    main { max-width: 850px; margin: auto; }
-    header, section {
-      background: white; padding: 20px;
-      border-radius: 14px; margin-bottom: 16px;
+    header {
+      background: #18181f;
+      padding: 22px 16px;
+      text-align: center;
+      border-bottom: 2px solid #fe2c55;
     }
-    h1 { margin: 0 0 5px; }
-    h2 { font-size: 18px; margin-top: 0; }
-    label { display: block; margin: 12px 0 5px; }
-    input, textarea, button {
-      width: 100%; padding: 12px; margin: 5px 0;
-      border: 1px solid #d1d5db; border-radius: 8px;
+    header h1 { margin: 0; font-size: 25px; }
+    header p { color: #bbb; margin-bottom: 0; }
+    main { max-width: 850px; margin: 25px auto; padding: 0 15px; }
+    .card {
+      background: #1b1b23;
+      border: 1px solid #33333e;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    h2 { margin-top: 0; font-size: 20px; }
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      color: #ddd;
+      font-size: 14px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #41414d;
+      background: #101014;
+      color: white;
       font: inherit;
     }
+    textarea { min-height: 100px; resize: vertical; }
     button {
-      background: #111827; color: white;
-      border: 0; cursor: pointer; font-weight: bold;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      background: #fe2c55;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px 5px 0 0;
     }
-    .hint { color: #6b7280; font-size: 14px; }
-    .video {
-      border: 1px solid #e5e7eb; border-radius: 10px;
-      padding: 12px; margin-top: 10px; overflow-wrap: anywhere;
+    button.secondary { background: #343440; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .muted { color: #aaa; font-size: 13px; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .status { margin-top: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    .post {
+      background: #111117;
+      border: 1px solid #373742;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
     }
-    .status { font-weight: bold; }
-    @media (min-width: 600px) {
-      .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .pill {
+      display: inline-block;
+      border-radius: 20px;
+      background: #343440;
+      padding: 5px 9px;
+      font-size: 12px;
+      margin-top: 8px;
     }
+    .accent { color: #fe6684; }
+    footer { text-align: center; color: #888; padding: 20px; font-size: 12px; }
   </style>
 </head>
 <body>
-<main>
   <header>
-    <h1>🎬 TikTok Massa</h1>
-    <div>Seu painel de organização de vídeos</div>
-    <p class="hint">Versão inicial para computador e celular.</p>
+    <h1>🎬 TikTok Massa Scheduler</h1>
+    <p>Organize seus vídeos e planeje suas publicações</p>
   </header>
 
-  <section>
-    <h2>1. Selecionar vídeos</h2>
-    <label for="videos">Escolha os arquivos de vídeo</label>
-    <input id="videos" type="file" accept="video/mp4,video/quicktime,video/webm" multiple>
-    <p class="hint">Esta versão apenas seleciona os arquivos no seu aparelho. Ainda não os envia ao servidor.</p>
-    <div id="files"></div>
-  </section>
+  <main>
+    <section class="card" id="authCard">
+      <h2>🔐 Entrar ou criar conta</h2>
+      <p class="muted">Crie sua conta para acessar seus vídeos e agendamentos.</p>
 
-  <section>
-    <h2>2. Planejar publicações</h2>
-    <div class="fields">
-      <div>
-        <label for="date">Data inicial</label>
-        <input id="date" type="date">
+      <form id="authForm">
+        <label for="email">Seu e-mail</label>
+        <input id="email" type="email" autocomplete="email" required
+               placeholder="voce@email.com">
+
+        <label for="password">Sua senha</label>
+        <input id="password" type="password" autocomplete="current-password"
+               minlength="6" required placeholder="Mínimo de 6 caracteres">
+
+        <button type="submit" id="loginBtn">Entrar</button>
+        <button type="button" class="secondary" id="signupBtn">Criar conta</button>
+      </form>
+      <div class="status" id="authStatus" role="status"></div>
+    </section>
+
+    <section id="appPanel" class="hidden">
+      <div class="card">
+        <h2>👋 Seu painel</h2>
+        <p class="muted" id="userInfo"></p>
+        <button type="button" class="secondary" id="logoutBtn">Sair da conta</button>
       </div>
-      <div>
-        <label for="time">Horário inicial</label>
-        <input id="time" type="time" value="18:00">
+
+      <div class="card">
+        <h2>📤 Novo agendamento</h2>
+        <form id="scheduleForm">
+          <label for="video">Escolha o vídeo</label>
+          <input id="video" type="file" accept="video/mp4,video/quicktime,video/webm" required>
+          <p class="muted">Formatos aceitos: MP4, MOV e WEBM. Limite configurado: 50 MB.</p>
+
+          <label for="caption">Legenda do TikTok</label>
+          <textarea id="caption" maxlength="2200"
+                    placeholder="Escreva sua legenda e suas hashtags..."></textarea>
+
+          <label for="scheduleDate">Data e horário</label>
+          <input id="scheduleDate" type="datetime-local" required>
+
+          <button type="submit" id="scheduleBtn">Salvar agendamento</button>
+        </form>
+        <div class="status" id="scheduleStatus" role="status"></div>
       </div>
-    </div>
-    <label for="interval">Intervalo entre vídeos</label>
-    <select id="interval">
-      <option value="30">30 minutos</option>
-      <option value="60" selected>1 hora</option>
-      <option value="120">2 horas</option>
-      <option value="1440">24 horas</option>
-    </select>
-    <label for="caption">Legenda e hashtags</label>
-    <textarea id="caption" rows="3" placeholder="Escreva a legenda para os vídeos selecionados"></textarea>
-    <button id="plan">Montar planejamento</button>
-    <button id="export">Exportar planejamento CSV</button>
-    <p id="status" class="status" role="status"></p>
-    <div id="queue"></div>
-  </section>
 
-  <footer class="hint">
-    O agendamento é apenas um planejamento nesta versão. A publicação automática depende da integração oficial com o TikTok.
-  </footer>
-</main>
-<script>
-const $ = id => document.getElementById(id);
-let selected = [];
-let queue = [];
+      <div class="card">
+        <h2>🗓️ Meus agendamentos</h2>
+        <button type="button" class="secondary" id="refreshBtn">Atualizar lista</button>
+        <div id="postsList" aria-live="polite">
+          <p class="muted">Carregando seus agendamentos...</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-const now = new Date();
-$("date").value =
-  `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  <footer>TikTok Massa Scheduler • Planeje seus conteúdos com organização</footer>
 
-$("videos").addEventListener("change", e => {
-  selected = Array.from(e.target.files || []);
-  $("files").textContent = selected.length
-    ? `${selected.length} vídeo(s) selecionado(s).`
-    : "Nenhum vídeo selecionado.";
-});
+  <script>
+    // Configuração do seu projeto Supabase
+    const SUPABASE_URL = "https://juuqcetzvganvavvhqbm.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_q7kMWprM4Pleze6ejYJI4Q_pzS25Q0X";
+    const BUCKET_NAME = "tiktok-videos";
 
-$("plan").addEventListener("click", () => {
-  if (!selected.length) {
-    $("status").textContent = "Selecione pelo menos um vídeo.";
-    return;
-  }
-  if (!$("date").value || !$("time").value) {
-    $("status").textContent = "Informe a data e o horário.";
-    return;
-  }
-  const start = new Date(`${$("date").value}T${$("time").value}:00`);
-  const interval = Number($("interval").value) * 60000;
+    const client = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
 
-  queue = selected.map((file, i) => ({
-    name: file.name,
-    date: new Date(start.getTime() + i * interval),
-    caption: $("caption").value
-  }));
+    const authCard = document.getElementById("authCard");
+    const appPanel = document.getElementById("appPanel");
+    const authForm = document.getElementById("authForm");
+    const authStatus = document.getElementById("authStatus");
+    const scheduleForm = document.getElementById("scheduleForm");
+    const scheduleStatus = document.getElementById("scheduleStatus");
+    const postsList = document.getElementById("postsList");
+    const scheduleBtn = document.getElementById("scheduleBtn");
 
-  $("queue").replaceChildren();
-  queue.forEach((item, i) => {
-    const div = document.createElement("div");
-    div.className = "video";
-    const title = document.createElement("strong");
-    title.textContent = `${i+1}. ${item.name}`;
-    const time = document.createElement("p");
-    time.textContent = item.date.toLocaleString();
-    const caption = document.createElement("p");
-    caption.textContent = item.caption || "Sem legenda";
-    div.append(title, time, caption);
-    $("queue").append(div);
-  });
-  $("status").textContent = `Planejamento criado para ${queue.length} vídeo(s).`;
-});
+    function showMessage(element, message, isError = false) {
+      element.textContent = message;
+      element.style.color = isError ? "#ff8498" : "#8be9a5";
+    }
 
-$("export").addEventListener("click", () => {
-  if (!queue.length) {
-    $("status").textContent = "Monte o planejamento antes de exportar.";
-    return;
-  }
-  const quote = value => `"${String(value).replace(/"/g, '""')}"`;
-  const rows = [
-    ["arquivo","data_hora","legenda"],
-    ...queue.map(item => [
-      item.name, item.date.toISOString(), item.caption
-    ])
-  ];
-  const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
-  const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "planejamento-tiktok.csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $("status").textContent = "Planejamento CSV exportado.";
-});
-</script>
+    function friendlyError(error) {
+      return error?.message || "Ocorreu um erro. Tente novamente.";
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[character]);
+    }
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short"
+      });
+    }
+
+    function statusLabel(status) {
+      const labels = {
+        scheduled: "Agendado",
+        processing: "Em processamento",
+        published: "Publicado",
+        failed: "Falhou",
+        cancelled: "Cancelado"
+      };
+      return labels[status] || status;
+    }
+
+    async function updateScreen(session) {
+      if (!session) {
+        authCard.classList.remove("hidden");
+        appPanel.classList.add("hidden");
+        return;
+      }
+
+      authCard.classList.add("hidden");
+      appPanel.classList.remove("hidden");
+      document.getElementById("userInfo").textContent =
+        "Conta conectada: " + session.user.email;
+
+      await loadPosts();
+    }
+
+    // Entrar na conta
+    authForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = document.getElementById("loginBtn");
+      button.disabled = true;
+      showMessage(authStatus, "Entrando...");
+
+      try {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        const { data, error } = await client.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) throw error;
+
+        showMessage(authStatus, "Login realizado!");
+        await updateScreen(data.session);
+      } catch (error) {
+        showMessage(authStatus, friendlyError(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // Criar uma conta
+    document.getElementById("signupBtn").addEventListener("click", async () => {
+      const button = document.getElementById("signupBtn");
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || password.length < 6) {
+        showMessage(
+          authStatus,
+          "Digite um e-mail válido e uma senha de pelo menos 6 caracteres.",
+          true
+        );
+        return;
+      }
+
+      button.disabled = true;
+      showMessage(authStatus, "Criando sua conta...");
+
+      try {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.href.split("#")[0]
+          }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          showMessage(authStatus, "Conta criada com sucesso!");
+          await updateScreen(data.session);
+        } else {
+          showMessage(
+            authStatus,
+            "Cadastro iniciado! Confira seu e-mail para confirmar a conta. Depois, volte aqui e entre."
+          );
+        }
+      } catch (error) {
+        showMessage(authStatus, friendlyError(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // Sair da conta
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        alert("Não foi possível sair: " + friendlyError(error));
+        return;
+      }
+
+      scheduleForm.reset();
+      await updateScreen(null);
+    });
+
+    // Salvar vídeo e agendamento
+    scheduleForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      scheduleBtn.disabled = true;
+      showMessage(scheduleStatus, "Verificando conta e preparando o envio...");
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = sessionData.session?.user;
+        if (!user) throw new Error("Sua sessão expirou. Entre novamente.");
+
+        const file = document.getElementById("video").files[0];
+        const caption = document.getElementById("caption").value.trim();
+        const dateValue = document.getElementById("scheduleDate").value;
+
+        if (!file) throw new Error("Escolha um vídeo.");
+        if (file.size > 50 * 1024 * 1024) {
+          throw new Error("O vídeo ultrapassa o limite de 50 MB.");
+        }
+
+        const allowedTypes = [
+          "video/mp4",
+          "video/quicktime",
+          "video/webm"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+          throw new Error("Formato não aceito. Escolha MP4, MOV ou WEBM.");
+        }
+
+        if (!dateValue) {
+          throw new Error("Escolha a data e o horário.");
+        }
+
+        const scheduledDate = new Date(dateValue);
+
+        if (Number.isNaN(scheduledDate.getTime())) {
+          throw new Error("Data ou horário inválido.");
+        }
+
+        if (scheduledDate.getTime() <= Date.now()) {
+          throw new Error("Escolha uma data e um horário no futuro.");
+        }
+
+        const extension = file.name.includes(".")
+          ? file.name.split(".").pop().toLowerCase()
+          : "mp4";
+
+        const videoPath =
+          user.id + "/" + crypto.randomUUID() + "." + extension;
+
+        showMessage(scheduleStatus, "Enviando vídeo para o armazenamento...");
+
+        const { error: uploadError } = await client.storage
+          .from(BUCKET_NAME)
+          .upload(videoPath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+          });
+
+        if (uploadError) throw uploadError;
+
+        showMessage(scheduleStatus, "Vídeo enviado! Salvando agendamento...");
+
+        const { error: insertError } = await client
+          .from("scheduled_posts")
+          .insert({
+            user_id: user.id,
+            video_path: videoPath,
+            video_name: file.name,
+            caption: caption,
+            scheduled_at: scheduledDate.toISOString(),
+            status: "scheduled"
+          });
+
+        if (insertError) {
+          // Evita deixar um arquivo órfão se o registro não for salvo.
+          await client.storage.from(BUCKET_NAME).remove([videoPath]);
+          throw insertError;
+        }
+
+        showMessage(
+          scheduleStatus,
+          "Agendamento salvo com sucesso! O vídeo ficou armazenado no seu Supabase."
+        );
+
+        scheduleForm.reset();
+        await loadPosts();
+      } catch (error) {
+        showMessage(scheduleStatus, friendlyError(error), true);
+      } finally {
+        scheduleBtn.disabled = false;
+      }
+    });
+
+    // Buscar somente os agendamentos da conta conectada
+    async function loadPosts() {
+      postsList.innerHTML = '<p class="muted">Carregando...</p>';
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = sessionData.session?.user;
+        if (!user) {
+          postsList.innerHTML =
+            '<p class="muted">Entre na sua conta para ver os agendamentos.</p>';
+          return;
+        }
+
+        const { data, error } = await client
+          .from("scheduled_posts")
+          .select("id, video_name, caption, scheduled_at, status, created_at")
+          .eq("user_id", user.id)
+          .order("scheduled_at", { ascending: true });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          postsList.innerHTML =
+            '<p class="muted">Você ainda não tem agendamentos. Vamos criar o primeiro! 🚀</p>';
+          return;
+        }
+
+        postsList.innerHTML = data.map(post => `
+          <article class="post">
+            <strong>${escapeHTML(post.video_name)}</strong>
+            <p><span class="accent">Data:</span> ${escapeHTML(formatDate(post.scheduled_at))}</p>
+            <p><span class="accent">Legenda:</span> ${escapeHTML(post.caption || "Sem legenda")}</p>
+            <span class="pill">${escapeHTML(statusLabel(post.status))}</span>
+          </article>
+        `).join("");
+      } catch (error) {
+        postsList.innerHTML =
+          '<p class="status" style="color:#ff8498"></p>';
+        postsList.querySelector(".status").textContent =
+          "Erro ao carregar: " + friendlyError(error);
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadPosts);
+
+    // Manter o painel sincronizado com a sessão de login
+    client.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => updateScreen(session), 0);
+    });
+
+    // Definir data mínima no campo de agendamento
+    const dateInput = document.getElementById("scheduleDate");
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    dateInput.min = now.toISOString().slice(0, 16);
+
+    // Restaurar sessão ao abrir o painel
+    (async () => {
+      const { data, error } = await client.auth.getSession();
+
+      if (error) {
+        showMessage(authStatus, friendlyError(error), true);
+        return;
+      }
+
+      await updateScreen(data.session);
+    })();
+  </script>
 </body>
 </html>
