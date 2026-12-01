@@ -1,0 +1,165 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>TikTok Massa Scheduler</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px;
+      background: #f3f4f6; color: #111827;
+      font: 16px/1.5 Arial, sans-serif;
+    }
+    main { max-width: 850px; margin: auto; }
+    header, section {
+      background: white; padding: 20px;
+      border-radius: 14px; margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 5px; }
+    h2 { font-size: 18px; margin-top: 0; }
+    label { display: block; margin: 12px 0 5px; }
+    input, textarea, button {
+      width: 100%; padding: 12px; margin: 5px 0;
+      border: 1px solid #d1d5db; border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      background: #111827; color: white;
+      border: 0; cursor: pointer; font-weight: bold;
+    }
+    .hint { color: #6b7280; font-size: 14px; }
+    .video {
+      border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 12px; margin-top: 10px; overflow-wrap: anywhere;
+    }
+    .status { font-weight: bold; }
+    @media (min-width: 600px) {
+      .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎬 TikTok Massa</h1>
+    <div>Seu painel de organização de vídeos</div>
+    <p class="hint">Versão inicial para computador e celular.</p>
+  </header>
+
+  <section>
+    <h2>1. Selecionar vídeos</h2>
+    <label for="videos">Escolha os arquivos de vídeo</label>
+    <input id="videos" type="file" accept="video/mp4,video/quicktime,video/webm" multiple>
+    <p class="hint">Esta versão apenas seleciona os arquivos no seu aparelho. Ainda não os envia ao servidor.</p>
+    <div id="files"></div>
+  </section>
+
+  <section>
+    <h2>2. Planejar publicações</h2>
+    <div class="fields">
+      <div>
+        <label for="date">Data inicial</label>
+        <input id="date" type="date">
+      </div>
+      <div>
+        <label for="time">Horário inicial</label>
+        <input id="time" type="time" value="18:00">
+      </div>
+    </div>
+    <label for="interval">Intervalo entre vídeos</label>
+    <select id="interval">
+      <option value="30">30 minutos</option>
+      <option value="60" selected>1 hora</option>
+      <option value="120">2 horas</option>
+      <option value="1440">24 horas</option>
+    </select>
+    <label for="caption">Legenda e hashtags</label>
+    <textarea id="caption" rows="3" placeholder="Escreva a legenda para os vídeos selecionados"></textarea>
+    <button id="plan">Montar planejamento</button>
+    <button id="export">Exportar planejamento CSV</button>
+    <p id="status" class="status" role="status"></p>
+    <div id="queue"></div>
+  </section>
+
+  <footer class="hint">
+    O agendamento é apenas um planejamento nesta versão. A publicação automática depende da integração oficial com o TikTok.
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let selected = [];
+let queue = [];
+
+const now = new Date();
+$("date").value =
+  `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+
+$("videos").addEventListener("change", e => {
+  selected = Array.from(e.target.files || []);
+  $("files").textContent = selected.length
+    ? `${selected.length} vídeo(s) selecionado(s).`
+    : "Nenhum vídeo selecionado.";
+});
+
+$("plan").addEventListener("click", () => {
+  if (!selected.length) {
+    $("status").textContent = "Selecione pelo menos um vídeo.";
+    return;
+  }
+  if (!$("date").value || !$("time").value) {
+    $("status").textContent = "Informe a data e o horário.";
+    return;
+  }
+  const start = new Date(`${$("date").value}T${$("time").value}:00`);
+  const interval = Number($("interval").value) * 60000;
+
+  queue = selected.map((file, i) => ({
+    name: file.name,
+    date: new Date(start.getTime() + i * interval),
+    caption: $("caption").value
+  }));
+
+  $("queue").replaceChildren();
+  queue.forEach((item, i) => {
+    const div = document.createElement("div");
+    div.className = "video";
+    const title = document.createElement("strong");
+    title.textContent = `${i+1}. ${item.name}`;
+    const time = document.createElement("p");
+    time.textContent = item.date.toLocaleString();
+    const caption = document.createElement("p");
+    caption.textContent = item.caption || "Sem legenda";
+    div.append(title, time, caption);
+    $("queue").append(div);
+  });
+  $("status").textContent = `Planejamento criado para ${queue.length} vídeo(s).`;
+});
+
+$("export").addEventListener("click", () => {
+  if (!queue.length) {
+    $("status").textContent = "Monte o planejamento antes de exportar.";
+    return;
+  }
+  const quote = value => `"${String(value).replace(/"/g, '""')}"`;
+  const rows = [
+    ["arquivo","data_hora","legenda"],
+    ...queue.map(item => [
+      item.name, item.date.toISOString(), item.caption
+    ])
+  ];
+  const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+  const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "planejamento-tiktok.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("status").textContent = "Planejamento CSV exportado.";
+});
+</script>
+</body>
+</html>
