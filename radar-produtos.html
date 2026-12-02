@@ -1,213 +1,47 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TikTok Massa — Radar IA de Produtos</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#141b2f;--panel2:#1b2540;--text:#f4f6ff;--muted:#aab5d0;--line:#2a3656;--accent:#ff6a3d;--accent2:#ff3e8a;--good:#42d392;--warn:#ffd166}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#25173b 0,#0b1020 42%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:1180px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:23px;font-weight:900}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}
-h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:0 0 6px}h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0 0 8px}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.panel{grid-column:span 12;background:rgba(20,27,47,.94);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 35px #0002}
-.half{grid-column:span 6}.third{grid-column:span 4}@media(max-width:760px){.half,.third{grid-column:span 12}.panel{padding:14px}}
-.links{display:flex;flex-wrap:wrap;gap:9px}.link{display:inline-flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--text);background:var(--panel2)}.link:hover{border-color:var(--accent)}
-label{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}input,select,textarea{width:100%;background:#0d1426;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;min-width:0}textarea{min-height:95px;resize:vertical}.fields{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:11px}.field{grid-column:span 6}.field.wide{grid-column:span 12}.field.thirdfield{grid-column:span 4}@media(max-width:620px){.field,.field.thirdfield{grid-column:span 12}}
-button{border:0;border-radius:11px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white}button.secondary{background:#222e4b;border:1px solid var(--line)}button.danger{background:#4b2435;border:1px solid #74334b}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.note{font-size:13px;color:var(--muted)}.status{margin:12px 0;padding:10px 12px;border-radius:10px;background:#10182b;border:1px solid var(--line);color:var(--muted)}.status.ok{border-color:#286c56;color:#a9f2d2}.status.err{border-color:#8b3b4a;color:#ffbdc6}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}@media(max-width:620px){.cards{grid-template-columns:1fr}}.metric{background:#0d1426;border:1px solid var(--line);border-radius:13px;padding:13px}.metric strong{font-size:24px;display:block}.metric span{color:var(--muted);font-size:12px}
-.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.score{font-weight:800;color:var(--good)}.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:12px;color:var(--muted)}.productname{font-weight:700}.smallbtn{padding:6px 9px;font-size:12px;margin:2px}.hidden{display:none!important}.scriptbox{white-space:pre-wrap;background:#0d1426;border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}.footer{color:var(--muted);font-size:12px;margin-top:20px}
-</style>
-</head>
-<body>
-<main>
-<header class="top">
- <div class="brand"><div class="logo">M</div><div><h1>Radar IA de Produtos</h1><div class="sub">TikTok Massa Scheduler · pesquisa, pontuação e roteiros</div></div></div>
- <div class="pill" id="connection">Verificando sessão…</div>
-</header>
-<div class="status" id="message">Abra as fontes de pesquisa, registre dados reais do produto e compare as oportunidades. Nenhum número será inventado pelo sistema.</div>
-<div class="grid">
- <section class="panel">
-  <h2>1. Pesquisa rápida — fontes para verificar agora</h2>
-  <div class="links">
-   <a class="link" href="https://trends.google.com/trending?geo=BR" target="_blank" rel="noopener">📈 Google Trends Brasil</a>
-   <a class="link" href="https://seller-br.tiktok.com/university/essay?default_language=en&identity=1&knowledge_id=6807244117362448" target="_blank" rel="noopener">🛍️ Como entrar como criador afiliado</a>
-   <a class="link" href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener">🧡 Afiliados Shopee</a>
-   <a class="link" href="https://www.mercadolivre.com.br/afiliados" target="_blank" rel="noopener">🟡 Mercado Livre Afiliados</a>
-   <a class="link" href="https://www.google.com/search?tbm=shop&q=produtos+mais+vendidos+Brasil" target="_blank" rel="noopener">🔎 Comparar produtos no Google</a>
-  </div>
-  <p class="note">Use as páginas para localizar candidatos. Antes de salvar, confirme preço, comissão e disponibilidade na própria plataforma. As páginas podem pedir login.</p>
- </section>
- <section class="panel half">
-  <h2>2. Cadastrar uma oportunidade</h2>
-  <form id="productForm">
-   <div class="fields">
-    <div class="field wide"><label for="name">Nome do produto *</label><input id="name" required maxlength="180" placeholder="Ex.: mini aspirador portátil"></div>
-    <div class="field"><label for="source">Plataforma / fonte *</label><select id="source" required><option>TikTok Shop</option><option>Shopee</option><option>Mercado Livre</option><option>Amazon</option><option>Outra</option><option>Google Trends (sinal de procura)</option></select></div>
-    <div class="field"><label for="url">Link direto da fonte *</label><input id="url" type="url" required placeholder="https://..."></div>
-    <div class="field thirdfield"><label for="price">Preço (R$)</label><input id="price" type="number" min="0" step="0.01" placeholder="59,90"></div>
-    <div class="field thirdfield"><label for="commission">Comissão (%)</label><input id="commission" type="number" min="0" max="100" step="0.1" placeholder="15"></div>
-    <div class="field thirdfield"><label for="rating">Nota (0–5)</label><input id="rating" type="number" min="0" max="5" step="0.1" placeholder="4,7"></div>
-    <div class="field thirdfield"><label for="demand">Sinal de procura (0–5)</label><input id="demand" type="number" min="0" max="5" step="1" value="3"></div>
-    <div class="field thirdfield"><label for="competition">Concorrência (0–5)</label><input id="competition" type="number" min="0" max="5" step="1" value="3"></div>
-    <div class="field thirdfield"><label for="ease">Facilidade de demonstrar (0–5)</label><input id="ease" type="number" min="0" max="5" step="1" value="4"></div>
-    <div class="field wide"><label for="evidence">Evidências verificadas / observações</label><textarea id="evidence" placeholder="Ex.: tendência em alta, número de avaliações visto na página, comissão exibida na vitrine, data da consulta…"></textarea></div>
-   </div>
-   <div class="actions"><button type="submit">Calcular e salvar</button><button type="button" class="secondary" id="clearForm">Limpar campos</button></div>
-  </form>
- </section>
- <section class="panel half">
-  <h2>3. Como o radar pontua</h2>
-  <div class="cards">
-   <div class="metric"><strong>35%</strong><span>Sinal de procura informado</span></div>
-   <div class="metric"><strong>30%</strong><span>Facilidade de criar demonstração</span></div>
-   <div class="metric"><strong>35%</strong><span>Comissão e concorrência</span></div>
-  </div>
-  <p class="note">A pontuação é uma triagem transparente, não uma previsão de vendas. Comissão estimada = preço × comissão; não representa ganho garantido. Avaliações e tendências precisam ser verificadas na fonte.</p>
-  <h3>Preparar roteiro para o produto</h3>
-  <p class="note">Selecione “Gerar roteiro” em um produto salvo. O gerador usa as informações que você registrou; ele não inventa testes, resultados ou depoimentos.</p>
-  <div class="actions"><button class="secondary" id="exportCsv">Exportar lista CSV</button><button class="secondary" id="copyResearchPrompt">Copiar prompt para análise por IA</button></div>
- </section>
- <section class="panel">
-  <h2>4. Oportunidades salvas</h2>
-  <div class="cards">
-   <div class="metric"><strong id="count">0</strong><span>Produtos analisados</span></div>
-   <div class="metric"><strong id="best">—</strong><span>Maior pontuação</span></div>
-   <div class="metric"><strong id="potential">R$ 0,00</strong><span>Comissão estimada do melhor produto</span></div>
-  </div>
-  <div class="tablewrap"><table><thead><tr><th>Produto / fonte</th><th>Preço</th><th>Comissão estimada</th><th>Pontuação</th><th>Status</th><th>Ações</th></tr></thead><tbody id="productRows"><tr><td colspan="6">Nenhum produto salvo ainda.</td></tr></tbody></table></div>
-  <div id="scriptPanel" class="hidden">
-   <h3 style="margin-top:18px">Roteiro preparado</h3><div id="scriptText" class="scriptbox"></div>
-   <div class="actions"><button id="copyScript">Copiar roteiro</button><button class="secondary" id="closeScript">Fechar</button></div>
-  </div>
- </section>
-</div>
-<div class="footer">MVP gratuito · Não publica automaticamente · Não coleta dados escondidos de lojas. Guarde links e evidências verificáveis. A integração oficial de publicação do TikTok será ativada separadamente, após aprovação e testes.</div>
-</main>
-<script>
-(() => {
- const SUPABASE_URL = "https://juuqcetzvganvavvhqbm.supabase.co";
- const SUPABASE_KEY = "sb_publishable_q7kMWprM4Pleze6ejYJI4Q_pzS25Q0X";
- const $ = id => document.getElementById(id);
- const money = n => Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
- const escapeHtml = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- let sb=null, user=null, items=[], currentScript="";
- try { sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); } catch(e) { showMessage("Não foi possível iniciar o Supabase: "+e.message,true); }
- function showMessage(msg,err=false){$("message").textContent=msg;$("message").className="status"+(err?" err":"");}
- function score(p){
-  const demand=Math.max(0,Math.min(5,Number(p.demand)||0))/5;
-  const ease=Math.max(0,Math.min(5,Number(p.ease)||0))/5;
-  const comp=Math.max(0,Math.min(5,Number(p.competition)||0))/5;
-  const comm=Math.max(0,Math.min(100,Number(p.commission)||0))/100;
-  const rating=Math.max(0,Math.min(5,Number(p.rating)||0))/5;
-  const commissionScore = Math.min(1,comm*3.5);
-  return Math.round(100*(demand*.35+ease*.30+((1-comp)*.65+commissionScore*.25+rating*.10)*.35));
- }
- function commission(p){return Number(p.price||0)*Number(p.commission||0)/100;}
- function normalize(row){return {...row, score: row.score ?? score(row)};}
- async function init(){
-  if(!sb){$("connection").textContent="Sem conexão";return;}
-  const {data,error}=await sb.auth.getSession();
-  if(error){showMessage("Erro ao verificar sessão: "+error.message,true);return;}
-  user=data.session?.user||null;
-  if(!user){
-   $("connection").textContent="Entre pelo painel principal";
-   showMessage("Não encontrei uma sessão ativa do painel. Abra primeiro o TikTok Massa Scheduler, entre na sua conta e depois abra esta página no mesmo navegador. Não crie outra conta aqui.",true);
-   $("productForm").querySelector("button[type=submit]").disabled=true;
-   return;
-  }
-  $("connection").textContent="Conectado à sua conta";
-  await loadItems();
- }
- async function loadItems(){
-  const {data,error}=await sb.from("product_radar").select("*").order("created_at",{ascending:false});
-  if(error){showMessage("A tabela do Radar ainda não está pronta. Execute o arquivo product-radar.sql no SQL Editor do Supabase. Detalhe: "+error.message,true);return;}
-  items=(data||[]).map(normalize);render();showMessage("Radar conectado. Registre produtos e use as evidências para comparar oportunidades.");
- }
- async function saveItem(p){
-  const payload={user_id:user.id,name:p.name,source:p.source,source_url:p.source_url,price:p.price,commission:p.commission,rating:p.rating,demand:p.demand,competition:p.competition,ease:p.ease,evidence:p.evidence,score:score(p),status:"Para revisar"};
-  const {data,error}=await sb.from("product_radar").insert(payload).select().single();
-  if(error){showMessage("Não foi possível salvar: "+error.message,true);return;}
-  items.unshift(normalize(data));render();showMessage("Produto salvo com pontuação calculada. Confira os dados na fonte antes de decidir.");
- }
- function render(){
-  $("count").textContent=items.length;
-  const best=items.slice().sort((a,b)=>score(b)-score(a))[0];
-  $("best").textContent=best?score(best)+"/100":"—";
-  $("potential").textContent=best?money(commission(best)):"R$ 0,00";
-  const rows=$("productRows");
-  if(!items.length){rows.innerHTML='<tr><td colspan="6">Nenhum produto salvo ainda.</td></tr>';return;}
-  rows.innerHTML=items.slice().sort((a,b)=>score(b)-score(a)).map(p=>`<tr>
-   <td><div class="productname">${escapeHtml(p.name)}</div><div class="note">${escapeHtml(p.source)} · <a href="${escapeHtml(p.source_url)}" target="_blank" rel="noopener" style="color:#ff9c88">abrir fonte ↗</a></div></td>
-   <td>${money(p.price)}</td><td>${money(commission(p))}<div class="note">${Number(p.commission||0)}% estimados</div></td>
-   <td class="score">${score(p)}/100</td><td><span class="tag">${escapeHtml(p.status||"Para revisar")}</span></td>
-   <td><button class="smallbtn" data-script="${escapeHtml(p.id)}">Gerar roteiro</button><button class="smallbtn secondary" data-status="${escapeHtml(p.id)}">Aprovar</button><button class="smallbtn danger" data-delete="${escapeHtml(p.id)}">Excluir</button></td>
-  </tr>`).join("");
-  rows.querySelectorAll("[data-script]").forEach(b=>b.addEventListener("click",()=>makeScript(items.find(p=>String(p.id)===b.dataset.script))));
-  rows.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>changeStatus(b.dataset.status)));
-  rows.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteItem(b.dataset.delete)));
- }
- $("productForm").addEventListener("submit",async e=>{
-  e.preventDefault();if(!user){showMessage("Entre pelo painel principal primeiro.",true);return;}
-  const p={name:$("name").value.trim(),source:$("source").value,source_url:$("url").value.trim(),price:Number($("price").value)||0,commission:Number($("commission").value)||0,rating:Number($("rating").value)||0,demand:Number($("demand").value)||0,competition:Number($("competition").value)||0,ease:Number($("ease").value)||0,evidence:$("evidence").value.trim()};
-  if(!/^https?:\/\//i.test(p.source_url)){showMessage("Informe um link válido começando com https:// ou http://.",true);return;}
-  await saveItem(p);
-  if(!document.querySelector("#message.err")) e.target.reset();
- });
- $("clearForm").addEventListener("click",()=>$("productForm").reset());
- async function changeStatus(id){
-  const p=items.find(x=>String(x.id)===String(id));if(!p)return;
-  const next=p.status==="Aprovado por mim"?"Para revisar":"Aprovado por mim";
-  const {error}=await sb.from("product_radar").update({status:next}).eq("id",p.id);
-  if(error){showMessage("Erro ao atualizar status: "+error.message,true);return;}p.status=next;render();showMessage("Status atualizado: "+next+".");
- }
- async function deleteItem(id){
-  const p=items.find(x=>String(x.id)===String(id));if(!p||!confirm("Excluir "+p.name+" do Radar?"))return;
-  const {error}=await sb.from("product_radar").delete().eq("id",p.id);
-  if(error){showMessage("Erro ao excluir: "+error.message,true);return;}items=items.filter(x=>String(x.id)!==String(id));render();showMessage("Produto excluído.");
- }
- function makeScript(p){
-  if(!p)return;
-  const evidence=p.evidence?.trim()||"Nenhuma evidência adicional foi registrada. Verifique o produto antes de fazer afirmações.";
-  currentScript=`ROTEIRO TIKTOK SHOP — ${p.name}
-Produto: ${p.name}
-Fonte: ${p.source} — ${p.source_url}
-Preço informado: ${money(p.price)} (confirme antes de publicar)
-Comissão informada: ${p.commission||0}% (estimativa, pode mudar)
-Evidências registradas: ${evidence}
+-- TikTok Massa Scheduler — tabela adicional do Radar de Produtos
+-- Execute uma única vez no Supabase > SQL Editor > New query.
+-- Não altera nem apaga scheduled_posts, storage ou outras tabelas existentes.
 
-GANCHO (0–2s)
-“Será que presta? Olha o que esse ${p.name} promete — vamos ver os detalhes.”
+create table if not exists public.product_radar (
+  id bigint generated by default as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  source text not null,
+  source_url text not null,
+  price numeric(12,2) not null default 0,
+  commission numeric(5,2) not null default 0,
+  rating numeric(3,2) not null default 0,
+  demand integer not null default 0 check (demand between 0 and 5),
+  competition integer not null default 0 check (competition between 0 and 5),
+  ease integer not null default 0 check (ease between 0 and 5),
+  evidence text not null default '',
+  score integer not null default 0 check (score between 0 and 100),
+  status text not null default 'Para revisar',
+  created_at timestamptz not null default now()
+);
 
-DEMONSTRAÇÃO (2–7s)
-Mostre o produto de perto e demonstre apenas funções que você conseguiu verificar. Use um exemplo real de uso. Não afirme resultados que você não testou.
+alter table public.product_radar enable row level security;
 
-AVALIAÇÃO (7–10s)
-“Pelo que conferi, estes são os pontos que vale comparar: preço, recursos e avaliações reais. Veja os detalhes na página do produto.”
+drop policy if exists "Users can read own product radar" on public.product_radar;
+create policy "Users can read own product radar"
+on public.product_radar for select to authenticated
+using (auth.uid() = user_id);
 
-CTA
-“Se fizer sentido para você, confira o produto na sacola laranja e leia as avaliações antes de comprar.”
+drop policy if exists "Users can insert own product radar" on public.product_radar;
+create policy "Users can insert own product radar"
+on public.product_radar for insert to authenticated
+with check (auth.uid() = user_id);
 
-CHECKLIST ANTES DE POSTAR
-• Confirmar preço, estoque, comissão e link no dia da publicação.
-• Não inventar resultados, depoimentos, especificações ou descontos.
-• Sinalizar conteúdo comercial/afiliado conforme as regras da plataforma.
-• Substituir “promete” por uma característica específica somente quando estiver confirmada na página ou testada por você.`;
-  $("scriptText").textContent=currentScript;$("scriptPanel").classList.remove("hidden");$("scriptPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
- }
- $("copyScript").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(currentScript);showMessage("Roteiro copiado.");}catch(e){showMessage("Não consegui copiar automaticamente. Selecione e copie o texto do roteiro.",true);}});
- $("closeScript").addEventListener("click",()=>$("scriptPanel").classList.add("hidden"));
- $("exportCsv").addEventListener("click",()=>{
-  const headers=["Produto","Fonte","Link","Preço","Comissão %","Comissão estimada","Nota","Procura","Concorrência","Facilidade","Pontuação","Status","Evidências"];
-  const lines=[headers,...items.map(p=>[p.name,p.source,p.source_url,p.price,p.commission,commission(p),p.rating,p.demand,p.competition,p.ease,score(p),p.status,p.evidence])];
-  const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="radar-produtos-tiktok-massa.csv";a.click();URL.revokeObjectURL(a.href);
- });
- $("copyResearchPrompt").addEventListener("click",async()=>{
-  const prompt="Analise os produtos abaixo para afiliados no Brasil. Não invente métricas; se faltar dado, marque como desconhecido. Compare demanda observável, comissão, preço, concorrência, facilidade de demonstração, riscos de devolução e adequação a vídeos curtos. Dê ranking justificado, pontos a verificar e três ideias de vídeo por produto. Dados:\n"+items.map(p=>`- ${p.name}; fonte ${p.source}; link ${p.source_url}; preço ${money(p.price)}; comissão ${p.commission}%; nota ${p.rating}; procura informada ${p.demand}/5; concorrência ${p.competition}/5; facilidade ${p.ease}/5; evidências: ${p.evidence||"não informado"}`).join("\n");
-  try{await navigator.clipboard.writeText(prompt);showMessage("Prompt copiado. Cole-o numa IA para uma análise adicional; os dados continuam dependendo de verificação.");}catch(e){showMessage("Selecione e copie o prompt não disponível no navegador.",true);}
- });
- init();
-})();
-</script>
-</body></html>
+drop policy if exists "Users can update own product radar" on public.product_radar;
+create policy "Users can update own product radar"
+on public.product_radar for update to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own product radar" on public.product_radar;
+create policy "Users can delete own product radar"
+on public.product_radar for delete to authenticated
+using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.product_radar to authenticated;
+grant usage, select on sequence public.product_radar_id_seq to authenticated;
